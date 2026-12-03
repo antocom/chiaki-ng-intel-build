@@ -48,7 +48,8 @@ jobs:
           p = Path('gui/include/qmlmainwindow.h')
           s = p.read_text()
           if '#include <QVulkanInstance>' not in s:
-              s = s.replace('#include <QQuickWindow>', '#include <QQuickWindow>\\n#include <QVulkanInstance>')
+              s = s.replace('#include <QQuickWindow>', '#include <QQuickWindow>
+#include <QVulkanInstance>')
           p.write_text(s)
           PY
 
