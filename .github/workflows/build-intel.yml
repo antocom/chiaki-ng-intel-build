@@ -104,6 +104,7 @@ jobs:
               if (setenv("QT_VULKAN_LIB", vulkan_loader, 1) != 0) return 127;
               if (setenv("VK_DRIVER_FILES", icd_manifest, 1) != 0) return 127;
               if (setenv("VK_ICD_FILENAMES", icd_manifest, 1) != 0) return 127;
+              if (setenv("MVK_CONFIG_FORCE_LOW_POWER_GPU", "1", 1) != 0) return 127;
               char realbin[PATH_MAX];
               snprintf(realbin, sizeof(realbin), "%s/chiaki-real", resolved);
               argv[0] = realbin;
