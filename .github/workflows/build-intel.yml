@@ -78,8 +78,8 @@ jobs:
           install_name_tool -change @rpath/libSDL3.dylib @executable_path/libSDL3.dylib chiaki-ng.app/Contents/MacOS/libSDL2-2.0.0.dylib || true
           install_name_tool -change /usr/local/lib/libSDL2-2.0.0.dylib @executable_path/libSDL2-2.0.0.dylib chiaki-ng.app/Contents/MacOS/chiaki || true
           install_name_tool -change @rpath/libSDL2-2.0.0.dylib @executable_path/libSDL2-2.0.0.dylib chiaki-ng.app/Contents/MacOS/chiaki || true
-          # Qt's Vulkan backend must load MoltenVK directly, not the Vulkan loader.
-          # Keep the original app binary and install a tiny launcher that sets QT_VULKAN_LIB.
+          # Route Qt through the Vulkan loader, which then discovers MoltenVK via its ICD manifest.
+          # Loading MoltenVK directly bypasses loader dispatch and crashes on this Intel Mac.
           mv chiaki-ng.app/Contents/MacOS/chiaki chiaki-ng.app/Contents/MacOS/chiaki-real
           cat > launcher.c <<'EOF'
           #include <mach-o/dyld.h>
@@ -97,9 +97,13 @@ jobs:
               char *slash = strrchr(resolved, '/');
               if (!slash) return 127;
               *slash = 0;
-              char moltenvk[PATH_MAX];
-              snprintf(moltenvk, sizeof(moltenvk), "%s/../Resources/vulkan/icd.d/libMoltenVK.dylib", resolved);
-              if (setenv("QT_VULKAN_LIB", moltenvk, 1) != 0) return 127;
+              char vulkan_loader[PATH_MAX];
+              snprintf(vulkan_loader, sizeof(vulkan_loader), "%s/../Frameworks/libvulkan.1.dylib", resolved);
+              char icd_manifest[PATH_MAX];
+              snprintf(icd_manifest, sizeof(icd_manifest), "%s/../Resources/vulkan/icd.d/MoltenVK_icd.json", resolved);
+              if (setenv("QT_VULKAN_LIB", vulkan_loader, 1) != 0) return 127;
+              if (setenv("VK_DRIVER_FILES", icd_manifest, 1) != 0) return 127;
+              if (setenv("VK_ICD_FILENAMES", icd_manifest, 1) != 0) return 127;
               char realbin[PATH_MAX];
               snprintf(realbin, sizeof(realbin), "%s/chiaki-real", resolved);
               argv[0] = realbin;
