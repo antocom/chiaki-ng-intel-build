@@ -40,6 +40,18 @@ jobs:
           sudo INSTALL_PREFIX=/usr/local scripts/build-sdl2-compat.sh
           sudo cp /usr/local/lib/pkgconfig/sdl2-compat.pc /usr/local/lib/pkgconfig/sdl2.pc
 
+      - name: Patch missing Qt Vulkan declaration include
+        working-directory: chiaki-ng
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('gui/include/qmlmainwindow.h')
+          s = p.read_text()
+          if '#include <QVulkanInstance>' not in s:
+              s = s.replace('#include <QQuickWindow>', '#include <QQuickWindow>\\n#include <QVulkanInstance>')
+          p.write_text(s)
+          PY
+
       - name: Configure and compile
         working-directory: chiaki-ng
         run: |
