@@ -79,11 +79,12 @@ jobs:
           install_name_tool -change /usr/local/lib/libSDL2-2.0.0.dylib @executable_path/libSDL2-2.0.0.dylib chiaki-ng.app/Contents/MacOS/chiaki || true
           install_name_tool -change @rpath/libSDL2-2.0.0.dylib @executable_path/libSDL2-2.0.0.dylib chiaki-ng.app/Contents/MacOS/chiaki || true
           # Route Qt through the Vulkan loader, which then discovers MoltenVK via its ICD manifest.
-          # Loading MoltenVK directly bypasses loader dispatch and crashes on this Intel Mac.
+          # Keep the native GPU selection and capture loader/MoltenVK diagnostics for this Intel iMac.
           mv chiaki-ng.app/Contents/MacOS/chiaki chiaki-ng.app/Contents/MacOS/chiaki-real
           cat > launcher.c <<'EOF'
           #include <mach-o/dyld.h>
           #include <limits.h>
+          #include <fcntl.h>
           #include <stdio.h>
           #include <stdlib.h>
           #include <string.h>
@@ -104,7 +105,15 @@ jobs:
               if (setenv("QT_VULKAN_LIB", vulkan_loader, 1) != 0) return 127;
               if (setenv("VK_DRIVER_FILES", icd_manifest, 1) != 0) return 127;
               if (setenv("VK_ICD_FILENAMES", icd_manifest, 1) != 0) return 127;
-              if (setenv("MVK_CONFIG_FORCE_LOW_POWER_GPU", "1", 1) != 0) return 127;
+              if (setenv("MVK_CONFIG_LOG_LEVEL", "4", 1) != 0) return 127;
+              if (setenv("VK_LOADER_DEBUG", "all", 1) != 0) return 127;
+              const char *home = getenv("HOME");
+              if (home) {
+                  char logpath[PATH_MAX];
+                  snprintf(logpath, sizeof(logpath), "%s/Library/Logs/chiaki-vulkan-debug.log", home);
+                  int logfd = open(logpath, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+                  if (logfd >= 0) { dup2(logfd, STDOUT_FILENO); dup2(logfd, STDERR_FILENO); close(logfd); }
+              }
               char realbin[PATH_MAX];
               snprintf(realbin, sizeof(realbin), "%s/chiaki-real", resolved);
               argv[0] = realbin;
