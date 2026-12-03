@@ -26,7 +26,7 @@ jobs:
 
       - name: Install Homebrew dependencies
         run: |
-          brew update
+          export HOMEBREW_NO_AUTO_UPDATE=1
           brew install --force qt@6 ffmpeg pkgconfig opus openssl@3 cmake ninja nasm protobuf@29 speexdsp libplacebo wget python-setuptools json-c miniupnpc libevent || true
           brew unlink openssl@4 || true
 
