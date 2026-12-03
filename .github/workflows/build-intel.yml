@@ -96,7 +96,7 @@ jobs:
               if (!realpath(path, resolved)) return 127;
               char *slash = strrchr(resolved, '/');
               if (!slash) return 127;
-              *slash = '\\0';
+              *slash = 0;
               char moltenvk[PATH_MAX];
               snprintf(moltenvk, sizeof(moltenvk), "%s/../Resources/vulkan/icd.d/libMoltenVK.dylib", resolved);
               if (setenv("QT_VULKAN_LIB", moltenvk, 1) != 0) return 127;
