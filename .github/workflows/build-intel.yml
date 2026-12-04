@@ -71,6 +71,16 @@ jobs:
               raise SystemExit('Could not find OpenGL HDR codec downgrade block in settings.cpp')
           p.write_text(s.replace(old, new, 1))
 
+          # Keep the H.265 HDR choice visible in the PS5 codec menu with OpenGL.
+          # The upstream QML hides it for OpenGL even after the C++ clamp is removed.
+          p = Path('gui/src/qml/SettingsDialog.qml')
+          s = p.read_text()
+          old = 'model: openGlBackend ? [qsTr("H264"), qsTr("H265 (Default)")] : [qsTr("H264"), qsTr("H265 (Default)"), qsTr("H265 HDR")]'
+          new = 'model: [qsTr("H264"), qsTr("H265 (Default)"), qsTr("H265 HDR")]'
+          if s.count(old) != 2:
+              raise SystemExit(f'Expected two PS5 codec model expressions, found {s.count(old)}')
+          p.write_text(s.replace(old, new))
+
           p = Path('gui/src/qmlmainwindow.cpp')
           s = p.read_text()
           old = '    struct pl_color_space hint = hint_frame ? hint_frame->color : pl_color_space{};'
