@@ -48,6 +48,45 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Enable H.265 HDR input with OpenGL SDR tone mapping
+        working-directory: chiaki-ng
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path('gui/src/settings.cpp')
+          s = p.read_text()
+          old = '''static ChiakiCodec clampCodecForBackend(RenderBackend backend, ChiakiCodec codec)
+          {
+          \tif (backend == RenderBackend::OpenGL && codec == CHIAKI_CODEC_H265_HDR)
+          \t\treturn CHIAKI_CODEC_H265;
+          \treturn codec;
+          }'''
+          new = '''static ChiakiCodec clampCodecForBackend(RenderBackend backend, ChiakiCodec codec)
+          {
+          \tQ_UNUSED(backend);
+          \treturn codec;
+          }'''
+          if old not in s:
+              raise SystemExit('Could not find OpenGL HDR codec downgrade block in settings.cpp')
+          p.write_text(s.replace(old, new, 1))
+
+          p = Path('gui/src/qmlmainwindow.cpp')
+          s = p.read_text()
+          old = '    struct pl_color_space hint = hint_frame ? hint_frame->color : pl_color_space{};'
+          new = old + '''\n    // OpenGL on macOS cannot present an HDR swapchain. Keep HDR source metadata\n    // intact, but request an SDR/sRGB output so libplacebo tone-maps the stream.\n    if (render_backend == RenderBackend::OpenGL)\n        hint = pl_color_space_srgb;'''
+          if old not in s:
+              raise SystemExit('Could not find swapchain colorspace hint in qmlmainwindow.cpp')
+          s = s.replace(old, new, 1)
+
+          old = '    if (quick_need_render.loadRelaxed()) {'
+          new = '''    // The iMac panel uses an SDR OpenGL framebuffer. Explicitly tag the\n    // destination as sRGB; libplacebo then converts the untouched HDR source\n    // (BT.2020/PQ) to SDR instead of attempting HDR display output.\n    if (render_backend == RenderBackend::OpenGL)\n        target_frame.color = pl_color_space_srgb;\n\n    if (quick_need_render.loadRelaxed()) {'''
+          if old not in s:
+              raise SystemExit('Could not find render target block in qmlmainwindow.cpp')
+          s = s.replace(old, new, 1)
+          p.write_text(s)
+          PY
+
       - name: Configure and compile
         working-directory: chiaki-ng
         run: |
